@@ -1,0 +1,374 @@
+{
+  "name": "LOG watch AI",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        -16
+      ],
+      "id": "4e1081a9-f2f1-4822-a283-678f759e3b27",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5f04de28-3733-485a-96d6-1107788ea5f9",
+              "name": "event_id",
+              "value": "LW-TEST-004",
+              "type": "string"
+            },
+            {
+              "id": "9dcd731a-9883-4da4-b09c-a9f80d78a24b",
+              "name": "event_type",
+              "value": "unauthorized_access",
+              "type": "string"
+            },
+            {
+              "id": "f0d62b3c-12e4-4ea9-a46e-5d57212343f1",
+              "name": "severity",
+              "value": "high",
+              "type": "string"
+            },
+            {
+              "id": "4ccc79c1-aa4d-49a1-abf2-edc31e34e7ae",
+              "name": "message",
+              "value": "Unauthorized privileged access detected on the system.",
+              "type": "string"
+            },
+            {
+              "id": "ea20ed69-6a55-4d21-97fd-55e5ec7b9652",
+              "name": "source",
+              "value": "synthetic_test",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -256,
+        -16
+      ],
+      "id": "17237a16-2d2e-4799-92ca-10270fabddc2",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3be469dc-c847-47d1-8471-3d3f632d795e",
+              "leftValue": "={{ $json.severity }}",
+              "rightValue": "high",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        192,
+        -16
+      ],
+      "id": "dca68794-af64-4b06-a5fa-1767b14f5667",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        -208
+      ],
+      "id": "8929346b-b2b4-4bc4-a180-100553329ea2",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyse the following security event.\n\nEvent ID: {{$json.event_id}}\nEvent Type: {{$json.event_type}}\nSeverity: {{$json.severity}}\nMessage: {{$json.message}}\nSource: {{$json.source}}\n\nProvide a concise professional analysis in under 60 words.\n\nUse exactly these four sections:\n\nIncident:\nRisk:\nAction:\nPriority:\n\nUse plain text only. Do not use Markdown formatting.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        400,
+        -96
+      ],
+      "id": "0f986f16-5029-4769-acb2-2dba1617f6f1",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Event ID": "={{ $('Edit Fields').item.json.event_id }}",
+            "Severity": "={{ $('Edit Fields').item.json.severity }}",
+            "AI Analysis": "={{ $json.text.replace(/\\\\n/g, '\\n') }}",
+            "Incident Description": "={{ $('Edit Fields').item.json.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Event ID",
+              "displayName": "Event ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Severity",
+              "displayName": "Severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Incident Description",
+              "displayName": "Incident Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "AI Analysis",
+              "displayName": "AI Analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        -112
+      ],
+      "id": "8917cbd0-2540-4692-b6a4-1f4d4c30e703",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Event ID": "={{ $('Edit Fields').item.json.event_id }}",
+            "Severity": "={{ $('Code in JavaScript').item.json.severity }}",
+            "Incident Description": "={{ $('Edit Fields').item.json.message }}",
+            "AI Analysis": "AI analysis skipped - severity below high"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Event ID",
+              "displayName": "Event ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Severity",
+              "displayName": "Severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Incident Description",
+              "displayName": "Incident Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Analysis",
+              "displayName": "AI Analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        384,
+        64
+      ],
+      "id": "f5403a0b-dbfe-46a7-b431-b4f69f4d7b5c",
+      "name": "Append row in sheet1"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst event = $json;\n\nconst message = (event.message || \"\").toLowerCase();\nconst eventType = (event.event_type || \"\").toLowerCase();\n\nlet severity = \"low\";\n\n// High-risk activity\nif (\n  eventType.includes(\"privilege_escalation\") ||\n  eventType.includes(\"malware_detected\") ||\n  eventType.includes(\"unauthorized_access\") ||\n  message.includes(\"confirmed malware\") ||\n  message.includes(\"unauthorized privileged access\")\n) {\n  severity = \"high\";\n}\n\n// Suspicious activity\nelse if (\n  eventType.includes(\"failed_login\") ||\n  eventType.includes(\"multiple_failed_logins\") ||\n  message.includes(\"repeated failed login\") ||\n  message.includes(\"suspicious login\")\n) {\n  severity = \"medium\";\n}\n\nreturn {\n  ...event,\n  severity\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -16
+      ],
+      "id": "2184d617-3069-4d33-bf18-2064788d1de1",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
